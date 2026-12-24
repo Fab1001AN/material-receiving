@@ -1,0 +1,29 @@
+# Everything needed on one server: database, application, HTTPS and daily backups.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: materials, POSTGRES_DB: materials, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?set it in .env}" }
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U materials"], interval: 5s, retries: 12 }
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes: [photos:/app/data/photos]
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment: { SITE_ADDRESS: "${SITE_ADDRESS:?set it in .env}" }
+    ports: ["80:80", "443:443"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, certificates:/data]
+    depends_on: [app]
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { DATABASE_URL: "postgres://materials:${POSTGRES_PASSWORD}@db:5432/materials", PHOTO_DIR: /photos, BACKUP_DIR: /backups }
+    volumes: [photos:/photos:ro, ./backups:/backups, ./scripts:/scripts:ro]
+    entrypoint: ["sh", "-c", "while true; do sh /scripts/backup.sh; sleep 86400; done"]
+    depends_on: { db: { condition: service_healthy } }
+volumes: { database: {}, photos: {}, certificates: {} }
