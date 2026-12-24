@@ -37,24 +37,19 @@ If the planning software is unavailable, receiving carries on as normal. The nex
 
 ## Planned: Dispatch Check removes a unit's materials when it ships
 
-**Status: requested by Karan on December 24, 2026. Not built yet.**
+**Status: requested and decided by Karan on December 24, 2026. Not built yet.**
 
-When someone marks a unit as dispatched in Dispatch Check, the fans, coils and other purchased materials for that unit should leave this app's inventory automatically.
+When someone marks a unit as dispatched in Dispatch Check:
 
-How it should work:
+1. This app marks the unit as **Done** and subtracts everything still in stock that is assigned to it, in every category. No "dispatched with unit" label on the inventory screens: the items simply leave the list.
+2. Material already issued to production was subtracted then, and is not subtracted again.
+3. The activity log keeps, for each item: the location it was stored in at that time, the date it was consumed, and the unit's ship date. For material issued earlier, the consumed date is the day it was issued.
+4. **Warning:** if the unit still has damaged or held items, or items outstanding on a PO, show a notification that lists them. These are left as they are for someone to deal with.
+5. **Dispatch cancelled or moved to another date:** nothing comes back into stock, because the unit is already built. The unit stays Done, and the log records the new ship date and keeps the old one.
+6. Sending the same dispatch twice, or dispatching again after a new date, subtracts nothing more.
+7. If this app cannot be reached, the dispatch still goes ahead and the update is sent again later.
 
-1. Dispatch Check tells this app that a unit has shipped, using the job and unit number, or a shared permanent ID.
-2. This app takes out whatever is still in stock for that unit and records it as "Dispatched with unit", with the date and who dispatched it. Receiving history stays.
-3. Material already issued to production is not subtracted a second time.
-4. Sending the same dispatch twice subtracts only once.
-5. If this app cannot be reached, the dispatch still goes ahead and the update is sent again later.
-
-To settle before building:
-
-- [ ] Which material counts: everything assigned to the unit, or only some categories?
-- [ ] Damaged or held items, and items still outstanding on a PO: leave them and show a warning?
-- [ ] If a dispatch is undone, should the materials come back into stock?
-- [ ] Project numbers must match in both apps. Dispatch Check samples use `1020`, this app's samples use `TM 1020`.
+Project numbers are written **TM 1020** in both apps. Dispatch Check samples currently use `1020` and need changing before the two are linked.
 
 ## Usernames
 
