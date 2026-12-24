@@ -24,10 +24,12 @@ export async function seedDemo({ app, db, platform }) {
   };
   const cat = async () => call('karan', 'GET', '/catalog');
   let c = await cat(); const C = n => c.categories.find(x => x.name === n).id;
-  const L = [['A1', 'Rack A1', 'Coils*'], ['A2', 'Rack A2', 'Fans,Miscellaneous'], ['B1', 'Rack B1', 'Motors', 'full'], ['B2', 'Rack B2', 'Fans*'], ['C1', 'Rack C1', 'Motors*'], ['C2', 'Rack C2', 'Coils,Motors'],
-    ['COIL', 'Coil Storage', 'Coils*'], ['FAN', 'Fan Storage', 'Fans', 'full'], ['MOTOR', 'Motor Storage', 'Motors'], ['MISC', 'Parts Shelving', 'Miscellaneous*'], ['RCV', 'Receiving Area', ''], ['OVR', 'Overflow Area', ''], ['OUT', 'Outside Storage', 'Condenser Coil,Dampers'], ['QA', 'Quarantine Cage', '', 'restricted'], ['OLD', 'Old Mezzanine', '', 'inactive']];
+  // Seven racks: four with three sections and three with two, all with three levels. R1 A1 L1 is rack 1, section A1, level 1.
+  for (const [from, to, sections, category] of [[1, 1, 3, 'Fans'], [2, 2, 3, 'Motors'], [3, 3, 3, 'Coils'], [4, 4, 3, 'Miscellaneous'], [5, 7, 2, null]]) await call('karan', 'POST', '/locations/racks', { from, to, sections, levels: 3, categories: category ? [{ id: C(category), preferred: true }] : [] });
+  const L = [['COIL', 'Coil Storage', 'Coils*'], ['FAN', 'Fan Storage', 'Fans', 'full'], ['MOTOR', 'Motor Storage', 'Motors'], ['RCV', 'Receiving Area', ''], ['OVR', 'Overflow Area', ''], ['OUT', 'Outside Storage', 'Condenser Coil,Dampers'], ['QA', 'Quarantine Cage', '', 'restricted'], ['OLD', 'Old Mezzanine', '', 'inactive']];
   for (const [code, name, cats, status = 'available'] of L) await call('karan', 'POST', '/locations', { code, name, status, categories: cats.split(',').filter(Boolean).map(n => ({ id: C(n.replace('*', '')), preferred: n.endsWith('*') })), description: code === 'QA' ? 'Damaged and held material. Administrators only.' : null });
   c = await cat(); const P = n => c.locations.find(x => x.name === n).id;
+  for (const n of ['R1 A1 L2', 'R2 A2 L1']) await call('steve', 'POST', `/locations/${P(n)}/status`, { status: 'full' });
   const day = n => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const line = (category, description, job, unit, qty, x = {}) => ({ category_id: C(category), description, job_number: job, unit_number: unit, ordered_qty: qty, uom: 'pcs', ...x });
   const po = async (po_number, supplier, ordered, expected, items, x) => (await call('karan', 'POST', '/pos', { po_number, supplier, order_date: day(ordered), expected_date: expected === null ? null : day(expected), items, ...x })).id;
@@ -66,20 +68,20 @@ export async function seedDemo({ app, db, platform }) {
     });
     return r;
   };
-  await receive('steve', misc, 9, [[1, 2, [['Parts Shelving', 2]]], [2, 3, [['Outside Storage', 3]]], [3, 24, [['Parts Shelving', 24]], { sheetMode: 'lot' }], [4, 2, [['Overflow Area', 2]]], [5, 2, [['Parts Shelving', 2]]], [6, 150, [['Parts Shelving', 150]]]], { packingSlip: 'PCS-40117' });
-  await receive('steve', coils, 5, [[1, 2, [['Rack A1', 2]]], [2, 4, [['Coil Storage', 4]]], [4, 2, [['Coil Storage', 2]]], [6, 2, [['Rack A1', 2]]], [7, 3, [['Outside Storage', 3]]]], { packingSlip: 'LC-88213', photoIds: [await photo('steve', 'slip', 'Packing slip')] });
-  await receive('maria', coils, 2, [[3, 6, [['Rack C2', 6]]], [5, 2, [['Coil Storage', 2]]]], { packingSlip: 'LC-88240' });
-  await receive('maria', motors, 1, [[1, 3, [['Rack C1', 2], ['Motor Storage', 1]], { photoIds: [await photo('maria', 'motor', 'As delivered'), await photo('maria', 'nameplate', 'Motor nameplate')] }], [2, 2, [['Rack B2', 2]], { photoIds: [await photo('maria', 'fan', 'Return fan')] }]], { packingSlip: 'NW-5512' });
-  await receive('steve', motors, 0, [[3, 2, [['Rack B2', 1], ['Rack A2', 1]]]], { packingSlip: 'NW-5530' });
+  await receive('steve', misc, 9, [[1, 2, [['R4 A1 L1', 2]]], [2, 3, [['Outside Storage', 3]]], [3, 24, [['R4 A2 L1', 24]], { sheetMode: 'lot' }], [4, 2, [['Overflow Area', 2]]], [5, 2, [['R4 A1 L2', 2]]], [6, 150, [['R4 A3 L1', 150]]]], { packingSlip: 'PCS-40117' });
+  await receive('steve', coils, 5, [[1, 2, [['R3 A1 L1', 2]]], [2, 4, [['Coil Storage', 4]]], [4, 2, [['Coil Storage', 2]]], [6, 2, [['R3 A1 L2', 2]]], [7, 3, [['Outside Storage', 3]]]], { packingSlip: 'LC-88213', photoIds: [await photo('steve', 'slip', 'Packing slip')] });
+  await receive('maria', coils, 2, [[3, 6, [['R3 A2 L1', 6]]], [5, 2, [['Coil Storage', 2]]]], { packingSlip: 'LC-88240' });
+  await receive('maria', motors, 1, [[1, 3, [['R2 A1 L1', 2], ['Motor Storage', 1]], { photoIds: [await photo('maria', 'motor', 'As delivered'), await photo('maria', 'nameplate', 'Motor nameplate')] }], [2, 2, [['R1 A2 L1', 2]], { photoIds: [await photo('maria', 'fan', 'Return fan')] }]], { packingSlip: 'NW-5512' });
+  await receive('steve', motors, 0, [[3, 2, [['R1 A3 L1', 1], ['R5 A1 L1', 1]]]], { packingSlip: 'NW-5530' });
 
-  await receive('steve', split, 0, [[1, 1, [['Rack B2', 1]]], [2, 1, [['Rack B2', 1]]]], { packingSlip: 'NW-5561' });
+  await receive('steve', split, 0, [[1, 1, [['R1 A1 L1', 1]]], [2, 1, [['R1 A1 L1', 1]]]], { packingSlip: 'NW-5561' });
 
   const find = async name => (await call('steve', 'GET', '/inventory')).find(i => i.description === name), at = i => ({ batchId: i.batch_id, locationId: i.location_id, condition: i.condition });
   await call('maria', 'POST', '/inventory/issue', { ...at(await find('VFD 10 HP 575 V')), qty: 1 });
   await call('steve', 'POST', '/inventory/issue', { ...at(await find('Motorized Damper 48 x 24')), qty: 1 });
   await call('steve', 'POST', '/inventory/problem', { ...at(await find('Hot Water Coil 1 Row')), qty: 1, problem: 'damaged', reason: 'Fins crushed on one corner', photoIds: [await photo('steve', 'damage', 'Crushed fins')] });
   await call('maria', 'POST', '/inventory/problem', { ...at(await find('Scroll Compressor 15 Ton')), qty: 1, problem: 'hold', reason: 'Oil level to be checked by supplier' });
-  await call('steve', 'POST', '/inventory/move', { ...at(await find('Condenser Coil Microchannel')), qty: 1, toLocationId: P('Rack A1') });
+  await call('steve', 'POST', '/inventory/move', { ...at(await find('Condenser Coil Microchannel')), qty: 1, toLocationId: P('R3 A3 L1') });
   // Opening inventory: stock that was here before the app. No PO, no receipt, and an unknown date stays unknown.
   await call('karan', 'POST', '/opening', { categoryId: C('Supply Fans'), description: 'Supply Fan 20 in Plenum', qty: 2, job: 'TM 1035', unit: 'AHU-2', locationId: P('Fan Storage') });
   await call('karan', 'POST', '/opening', { categoryId: C('Motors'), description: 'Motor 7.5 HP ODP', qty: 3, locationId: P('Motor Storage'), received: day(-120), notes: 'Spare stock' });

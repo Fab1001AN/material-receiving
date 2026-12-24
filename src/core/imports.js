@@ -2,6 +2,7 @@ import { date, fail, id, quantity, text } from './util.js';
 import { change, log } from './app.js';
 import { saveLine } from './purchase-orders.js';
 import { projectAndUnit, supplierId } from './projects.js';
+import { tidyLocation } from './racks.js';
 
 const HEADERS = {
   po_number: ['po', 'po number', 'po no', 'po #', 'purchase order', 'purchase order number', 'order number'],
@@ -112,7 +113,7 @@ async function planOpening(q, records) {
       const cat = look.category(r.category, r.subcategory), uom = look.uom(r.uom);
       if (!r.description) fail(400, 'Component description is required.');
       if (r.unit_number && !r.job_number) fail(400, 'A unit number needs a job number.');
-      const place = r.location ? places.find(l => same(l.name, r.location) || same(l.code, r.location)) : fail(400, 'Location is required.');
+      const place = r.location ? places.find(l => same(l.name, tidyLocation(r.location)) || same(l.code, tidyLocation(r.location))) : fail(400, 'Location is required.');
       if (!place) fail(400, `Location "${r.location}" is not set up.`);
       if (place.status === 'inactive') fail(400, `${place.name} is inactive.`);
       Object.assign(o, { qty: quantity(r.qty, uom.decimals), uom: uom.code, category: cat.name, action: 'new', received: date(r.received_date, 'Received date') });

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Minus, Plus, X, TriangleAlert } from 'lucide-react';
 import { ApiError } from './api.js';
+import { parseRack } from '../../src/core/racks.js';
 
 export const App = createContext(null);
 export const useApp = () => useContext(App);
@@ -53,12 +54,25 @@ export function Drawer({ title, sub, onClose, children, wide }) {
 export const Field = ({ label, hint, children, wide }) => <label className={'field' + (wide ? ' wide' : '')}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>;
 export const Tabs = ({ value, onChange, items, label }) => <div className="tabs" role="group" aria-label={label}>{items.map(([v, t]) => <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>{t}</button>)}</div>;
 
+/** Groups places as "Rack 1", "Rack 2" and so on, with everything else under "Other areas". */
+export function byRack(list) {
+  const m = new Map(), key = l => { const p = parseRack(l.code); return p ? `Rack ${p.rack}` : 'Other areas'; };
+  for (const l of [...list].sort((a, b) => a.code.localeCompare(b.code, 'en', { numeric: true }))) { const k = key(l); m.set(k, [...(m.get(k) ?? []), l]); }
+  return [...m].sort(([a], [b]) => (a === 'Other areas') - (b === 'Other areas') || a.localeCompare(b, 'en', { numeric: true }));
+}
+/** Racks drawn the way they stand: sections side by side, top level first. */
+export function Racks({ groups, held, onOpen }) {
+  return <ul className="racks">{groups.map(([name, list]) => { const at = list.map(l => ({ l, ...parseRack(l.code) })), cols = [...new Set(at.map(x => x.section))].sort((a, b) => a - b), rows = [...new Set(at.map(x => x.level))].sort((a, b) => b - a);
+    return <li className="card pad" key={name}><h3>{name}</h3><div className="rack" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>{rows.flatMap(r => cols.map(c => { const x = at.find(y => y.level === r && y.section === c); if (!x) return <span key={r + '-' + c} />;
+      const h = held.filter(y => y.location_id === x.l.id), text = h.map(y => `${num(y.qty)} ${y.uom}`).join(', ');
+      return <button key={x.l.id} className={`slot ${x.l.status}${h.length ? ' has' : ''}`} aria-label={`${x.l.name}, ${text || 'nothing recorded'}, ${x.l.status}`} onClick={() => onOpen(x.l.id)}><b>A{c} L{r}</b>{(text || x.l.status === 'available') && <span>{text || 'Empty'}</span>}{x.l.status !== 'available' && <i>{x.l.status[0].toUpperCase() + x.l.status.slice(1)}</i>}</button>; }))}</div></li>; })}</ul>;
+}
 /** Available places for a move or return. Suggested ones come first. */
 export function LocationSelect({ value, onChange, places, all, exclude, label = 'Location' }) {
   const can = useCan('catalog'), list = places ?? all.filter(l => l.status === 'available' || (can && l.status === 'restricted')).map(l => ({ ...l, suitable: true, score: 0, why: '' }));
-  const top = list.filter(l => l.score > 0 && l.id !== exclude), rest = list.filter(l => l.score <= 0 && l.id !== exclude);
+  const open = list.filter(l => l.id !== exclude), top = open.filter(l => l.score > 0).slice(0, 5), rest = open.filter(l => !top.includes(l));
   const opt = l => <option key={l.id} value={l.id}>{l.name}{l.status === 'restricted' ? ' (restricted)' : ''}</option>;
-  return <select aria-label={label} value={value ?? ''} onChange={e => onChange(Number(e.target.value) || null)}><option value="">Choose a location</option>{top.length ? <><optgroup label="Suggested">{top.map(opt)}</optgroup><optgroup label="Other available">{rest.map(opt)}</optgroup></> : rest.map(opt)}</select>;
+  return <select aria-label={label} value={value ?? ''} onChange={e => onChange(Number(e.target.value) || null)}><option value="">Choose a location</option>{top.length > 0 && <optgroup label="Suggested">{top.map(opt)}</optgroup>}{byRack(rest).map(([name, l]) => <optgroup key={name} label={name}>{l.map(opt)}</optgroup>)}</select>;
 }
 
 /** Line drawings for each kind of material. */

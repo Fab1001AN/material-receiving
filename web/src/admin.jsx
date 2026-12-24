@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Plus, Search, Trash2, Copy, Upload } from 'lucide-react';
 import { toast, useData, useSave } from './api.js';
-import { day, Drawer, Empty, Err, Field, go, Load, LocationSelect, num, plural, Stepper, Tabs, useApp, useCan, useDebounced, when } from './ui.jsx';
+import { byRack, day, Drawer, Empty, Err, Field, go, Load, LocationSelect, num, plural, Racks, Stepper, Tabs, useApp, useCan, useDebounced, when } from './ui.jsx';
 import { Export, Place, StockTable } from './inventory.jsx';
 import { ItemDrawer } from './item.jsx';
 import { PhotoPicker } from './photos.jsx';
@@ -10,11 +10,27 @@ import { Importer } from './import.jsx';
 
 // Storage locations
 export function Locations() {
-  const { catalog } = useApp(), manage = useCan('catalog'), mark = useCan('location_status'), [edit, setEdit] = useState(null), { save, busy } = useSave();
+  const { catalog } = useApp(), manage = useCan('catalog'), [edit, setEdit] = useState(null);
   const cats = Object.fromEntries(catalog.categories.map(c => [c.id, c.name]));
-  return <><div className="head"><h1>Storage locations</h1>{manage && <button className="go" onClick={() => setEdit({ status: 'available', categories: [] })}><Plus />New location</button>}</div>
-    <p className="soft">Mark a place full when there is no room left. Full places are not suggested or offered during receiving.</p>
-    <ul className="places wide">{catalog.locations.map(l => { const held = catalog.held.filter(x => x.location_id === l.id).map(x => `${num(x.qty)} ${x.uom}`).join(', '); return <li key={l.id} className={'card pad place2' + (l.status === 'inactive' ? ' off' : '')}><button className="open" onClick={() => go('locations/' + l.id)}><b>{l.name}</b><span>{held || 'Empty'}</span></button><div className="row"><Place is={l.status} />{mark && ['available', 'full'].includes(l.status) && <button disabled={busy} onClick={async () => { const s = l.status === 'full' ? 'available' : 'full'; if (await save(`/locations/${l.id}/status`, { status: s })) toast(`${l.name} marked ${s}`); }}>Mark {l.status === 'full' ? 'available' : 'full'}</button>}{manage && <button onClick={() => setEdit(l)}>Edit</button>}</div>{l.categories.length > 0 && <small>For {l.categories.map(c => cats[c.id] + (c.preferred ? ' (preferred)' : '')).join(', ')}</small>}{l.notes && <small>{l.notes}</small>}</li>; })}</ul>{edit && <LocationForm l={edit} onClose={() => setEdit(null)} />}</>;
+  const groups = byRack(catalog.locations), racks = groups.filter(g => g[0] !== 'Other areas'), other = groups.find(g => g[0] === 'Other areas')?.[1] ?? [], [adding, setAdding] = useState(false);
+  return <><div className="head"><h1>Storage locations</h1>{manage && <div className="row"><button onClick={() => setAdding(true)}><Plus />Add racks</button><button className="go" onClick={() => setEdit({ status: 'available', categories: [] })}><Plus />New location</button></div>}</div>
+    <p className="soft">R1 A1 L1 means rack 1, section A1, level 1. Tap a place to see what is in it or to mark it full. Full places are not suggested or offered during receiving.</p>
+    <Racks groups={racks} held={catalog.held} onOpen={id => go('locations/' + id)} />{racks.length > 0 && other.length > 0 && <h2>Other areas</h2>}
+    <ul className="places wide">{other.map(l => { const held = catalog.held.filter(x => x.location_id === l.id).map(x => `${num(x.qty)} ${x.uom}`).join(', '); return <li key={l.id} className={'card pad place2' + (l.status === 'inactive' ? ' off' : '')}><button className="open" onClick={() => go('locations/' + l.id)}><b>{l.name}</b><span>{held || 'Empty'}</span></button><div className="row"><Place is={l.status} /><MarkFull l={l} />{manage && <button onClick={() => setEdit(l)}>Edit</button>}</div>{l.categories.length > 0 && <small>For {suits(l, cats)}</small>}{l.notes && <small>{l.notes}</small>}</li>; })}</ul>{edit && <LocationForm l={edit} onClose={() => setEdit(null)} />}{adding && <RackForm onClose={() => setAdding(false)} />}</>;
+}
+const suits = (l, names) => l.categories.map(c => names[c.id] + (c.preferred ? ' (preferred)' : '')).join(', ');
+function MarkFull({ l }) {
+  const { save, busy } = useSave(), mark = useCan('location_status');
+  return mark && ['available', 'full'].includes(l.status) ? <button disabled={busy} onClick={async () => { const s = l.status === 'full' ? 'available' : 'full'; if (await save(`/locations/${l.id}/status`, { status: s })) toast(`${l.name} marked ${s}`); }}>Mark {l.status === 'full' ? 'available' : 'full'}</button> : null;
+}
+/** Adds many rack positions at once. */
+function RackForm({ onClose }) {
+  const { catalog } = useApp(), { save, busy, error } = useSave(), [f, setF] = useState({ from: '1', to: '1', sections: '3', levels: '3', cat: '' }), on = k => ({ inputMode: 'numeric', value: f[k], onChange: e => setF({ ...f, [k]: e.target.value.replace(/\D/g, '') }) });
+  const n = Math.max(0, f.to - f.from + 1) * f.sections * f.levels;
+  return <Drawer title="Add racks" sub="Positions that already exist are left as they are" onClose={onClose}><form onSubmit={async e => { e.preventDefault(); const r = await save('/locations/racks', { ...f, categories: f.cat ? [{ id: Number(f.cat), preferred: true }] : [] }); if (r) { toast(`${plural(r.added, 'position')} added`); onClose(); } }}>
+    <div className="formgrid"><Field label="First rack"><input required {...on('from')} /></Field><Field label="Last rack"><input required {...on('to')} /></Field><Field label="Sections on each rack"><input required {...on('sections')} /></Field><Field label="Levels"><input required {...on('levels')} /></Field></div>
+    <Field label="Mostly used for (optional)" hint="These racks are then suggested first for that material"><select value={f.cat} onChange={e => setF({ ...f, cat: e.target.value })}><option value="">Any material</option>{catalog.categories.filter(c => c.active && !c.parent_id).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+    {n > 0 && <p>Adds {plural(n, 'position')}: <b>R{f.from} A1 L1</b> to <b>R{f.to} A{f.sections} L{f.levels}</b>. If some racks have fewer sections, add those racks separately.</p>}<Err e={error} /><button className="go huge" disabled={busy || !n}>Add racks</button></form></Drawer>;
 }
 function LocationForm({ l, onClose }) {
   const { catalog } = useApp(), [f, setF] = useState({ id: l.id, name: l.name ?? '', code: l.code ?? '', description: l.description ?? '', notes: l.notes ?? '', status: l.status, categories: l.categories }), { save, busy, error } = useSave(), on = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) });
@@ -25,9 +41,9 @@ function LocationForm({ l, onClose }) {
     <Field label="Description (optional)"><input {...on('description')} /></Field><Field label="Notes (optional)"><textarea {...on('notes')} /></Field><Err e={error} /><button className="go huge" disabled={busy}>Save location</button></form></Drawer>;
 }
 export function LocationPage({ id }) {
-  const { catalog } = useApp(), l = catalog.locations.find(x => x.id === Number(id)), d = useData(`/inventory?location=${id}`), [item, setItem] = useState(null);
+  const { catalog } = useApp(), l = catalog.locations.find(x => x.id === Number(id)), d = useData(`/inventory?location=${id}`), [item, setItem] = useState(null), [edit, setEdit] = useState(false), manage = useCan('catalog'), names = Object.fromEntries(catalog.categories.map(c => [c.id, c.name]));
   if (!l) return <Empty>That location was not found.</Empty>;
-  return <><button className="link back" onClick={() => go('locations')}><ArrowLeft />All locations</button><div className="head"><div><h1>{l.name}</h1><p className="soft">{l.description}</p></div><Place is={l.status} /></div><Load of={d}>{rows => rows.length ? <StockTable rows={rows} onOpen={setItem} hideLocation /> : <Empty>Nothing is stored here.</Empty>}</Load>{item && <ItemDrawer id={item.batch_id} at={item} onClose={() => setItem(null)} />}</>;
+  return <><button className="link back" onClick={() => go('locations')}><ArrowLeft />All locations</button><div className="head"><div><h1>{l.name}</h1><p className="soft">{[l.description, l.categories.length > 0 && `For ${suits(l, names)}`].filter(Boolean).join('. ')}</p></div><div className="row"><Place is={l.status} /><MarkFull l={l} />{manage && <button onClick={() => setEdit(true)}>Edit</button>}</div></div>{edit && <LocationForm l={l} onClose={() => setEdit(false)} />}<Load of={d}>{rows => rows.length ? <StockTable rows={rows} onOpen={setItem} hideLocation /> : <Empty>Nothing is stored here.</Empty>}</Load>{item && <ItemDrawer id={item.batch_id} at={item} onClose={() => setItem(null)} />}</>;
 }
 
 // Activity log

@@ -171,6 +171,16 @@ test('PO editing protects received lines and simultaneous edits', async () => {
 test('locations in use cannot be made inactive; staff can mark full or available only', async () => {
   refused(await karan.post(`/api/locations/${L('Rack C1')}/status`, { status: 'inactive' }), 409, /still holds/); await steve.ok(`/api/locations/${L('Rack C1')}/status`, { status: 'full' }); refused(await steve.post(`/api/locations/${L('Rack C1')}/status`, { status: 'restricted' }), 403, /available or full/); refused(await steve.post(`/api/locations/${L('Cage')}/status`, { status: 'available' }), 403, /administrator/);
 });
+test('racks: adds every position once, tidies codes, and suggests by category, rack and what is recorded', async () => {
+  assert.deepEqual(await karan.ok('/api/locations/racks', { from: 1, to: 2, sections: 3, levels: 3, categories: [{ id: C('Compressors'), preferred: true }] }), { added: 18, kept: 0 });
+  assert.deepEqual(await karan.ok('/api/locations/racks', { from: 2, to: 3, sections: 2, levels: 3 }), { added: 6, kept: 6 });
+  refused(await karan.post('/api/locations/racks', { from: 3, to: 1, sections: 1, levels: 1 }), 400, /last rack/); refused(await steve.post('/api/locations/racks', { from: 1, to: 1, sections: 1, levels: 1 }), 403, /permission/); refused(await karan.post('/api/locations', { name: 'r1-a1-l1', status: 'available' }), 409, /already in use/);
+  await karan.ok('/api/opening', { categoryId: C('Compressors'), description: 'Old compressor', qty: 1, job: 'TM 1', locationId: (await karan.ok('/api/catalog')).locations.find(l => l.name === 'R2 A1 L1').id });
+  const p = await karan.ok('/api/import/opening/preview', { rows: [['Category', 'Description', 'Qty', 'Location'], ['Compressors', 'X', 1, 'r2a3l2'], ['Compressors', 'X', 1, 'R9 A1 L1']] }); assert.equal(p.rows[0].error, undefined); assert.match(p.rows[1].error, /not set up/);
+  const id = (await karan.ok('/api/pos', { po_number: 'PO-RACK', supplier: 'X', items: [{ category_id: C('Compressors'), description: 'New', job_number: 'TM 1', ordered_qty: 1 }, { category_id: C('Compressors'), description: 'New', job_number: 'TM 2', ordered_qty: 1 }] })).id, r = await steve.ok(`/api/receiving/${id}`);
+  assert.deepEqual(r.items[0].places.slice(0, 2).map(l => l.name), ['R2 A1 L1', 'R2 A1 L2']); assert.match(r.items[0].places[0].why, /TM 1 is already here/); assert.match(r.items[0].places[1].why, /on this rack/);
+  assert.equal(r.items[1].places[0].name, 'R1 A1 L1'); assert.match(r.items[1].places[0].why, /nothing recorded here/); await balanced();
+});
 test('integration API: keys, project sync without duplicates, materials', async () => {
   const read = (await karan.ok('/api/keys', { name: 'Planning' })).key, write = (await karan.ok('/api/keys', { name: 'Planning sync', canWrite: true })).key, x = t.person(), h = k => ({ authorization: `Bearer ${k}` });
   assert.equal((await x.get('/api/v1/inventory')).status, 401); assert.equal((await x.post('/api/v1/projects/sync', {}, h(read))).status, 403);

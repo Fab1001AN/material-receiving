@@ -34,7 +34,7 @@ If the database uses a certificate your host signs itself, the first start fails
 1. Open the address and sign in with the administrator name and password. Then remove `ADMIN_PASSWORD` from the settings.
 2. **Settings > General**: company name, time zone, automatic sign-out.
 3. **Settings > Employees**: add each person. Use the **same username as in your other software**, so the accounts can be linked later. Adjust individual permissions with the checkboxes.
-4. **Storage Locations**: add your racks. Set what each one is good for. "Preferred" places are suggested first.
+4. **Storage Locations > Add racks**: enter the first and last rack, the sections and the levels, and every position is created, from `R1 A1 L1` (rack 1, section A1, level 1). Add racks with fewer sections separately. Use **New location** for floor areas. Set what each one is good for. "Preferred" places are suggested first.
 5. **Settings > Opening inventory**: download the template, fill in what is already in the building, and import it.
 6. **Purchase Orders > Import**: download the template and import your open orders.
 7. On every factory tablet, sign in as administrator, open **Settings > Devices** and approve it. Employees can then tap their name and enter a PIN. PINs do not work on any other device.

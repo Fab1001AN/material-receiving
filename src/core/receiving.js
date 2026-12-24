@@ -1,15 +1,15 @@
 import { fail, fmtQty, id, quantity, round, text, uuid } from './util.js';
 import { change, log } from './app.js';
 import { LINE_FIELDS, loadPo } from './purchase-orders.js';
-import { loadJobPlaces, loadLocations, rankLocations, usableLocation } from './catalog.js';
+import { loadJobPlaces, loadLocations, loadUsed, rankLocations, usableLocation } from './catalog.js';
 import { CONDITIONS } from './inventory.js';
 
 export default [
   // Everything the receiving screen needs, in one call.
   ['GET', '/api/receiving/:id', 'receive', async ({ db, params }) => {
     const po = await loadPo(db.query, id(params.id, 'Purchase order'));
-    const locations = await loadLocations(db.query), jobs = await loadJobPlaces(db.query);
-    for (const l of po.items) l.places = rankLocations(locations, l, jobs);
+    const locations = await loadLocations(db.query), jobs = await loadJobPlaces(db.query), used = await loadUsed(db.query);
+    for (const l of po.items) l.places = rankLocations(locations, l, jobs, used);
     return po;
   }],
   ['POST', '/api/receipts', 'receive', async ctx => {

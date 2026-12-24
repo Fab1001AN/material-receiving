@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Search, Download, Move, Printer, Images, ClipboardList, Factory, ChevronRight } from 'lucide-react';
 import { useData } from './api.js';
-import { Art, day, Drawer, Empty, go, jobName, Load, num, qty, Status, Tabs, Unit, useApp, useCan, useDebounced } from './ui.jsx';
+import { Art, byRack, day, Drawer, Empty, go, jobName, Load, num, qty, Racks, Status, Tabs, Unit, useApp, useCan, useDebounced } from './ui.jsx';
 import { Photo } from './photos.jsx';
 import { ItemDrawer } from './item.jsx';
 import { PrintDrawer } from './print.jsx';
@@ -96,6 +96,7 @@ export function Project({ projectId, unitId }) {
 }
 function ByLocation({ onOpen }) {
   const { catalog } = useApp();
-  return <ul className="places">{catalog.locations.filter(l => l.status !== 'inactive').map(l => { const h = catalog.held.filter(x => x.location_id === l.id); return <li key={l.id}><button className="card place" onClick={() => onOpen(l.id)}><b>{l.name}</b><span>{h.length ? h.map(x => qty(x.qty, x.uom === 'pcs' ? '' : x.uom) + (x.uom === 'pcs' ? ' pcs' : '')).join(', ') : 'Empty'}</span><Place is={l.status} /></button></li>; })}</ul>;
+  const groups = byRack(catalog.locations.filter(l => l.status !== 'inactive')), racks = groups.filter(g => g[0] !== 'Other areas'), other = groups.find(g => g[0] === 'Other areas')?.[1] ?? [];
+  return <><Racks groups={racks} held={catalog.held} onOpen={onOpen} />{racks.length > 0 && other.length > 0 && <h2>Other areas</h2>}<ul className="places">{other.map(l => { const h = catalog.held.filter(x => x.location_id === l.id); return <li key={l.id}><button className="card place" onClick={() => onOpen(l.id)}><b>{l.name}</b><span>{h.length ? h.map(x => qty(x.qty, x.uom === 'pcs' ? '' : x.uom) + (x.uom === 'pcs' ? ' pcs' : '')).join(', ') : 'Empty'}</span><Place is={l.status} /></button></li>; })}</ul></>;
 }
 export const Place = ({ is }) => <span className={'tag ' + ({ available: 'green', full: 'amber', restricted: 'red' }[is] ?? 'grey')}>{is[0].toUpperCase() + is.slice(1)}</span>;

@@ -10,7 +10,7 @@ const KIND = {
     template: [['PO Number', 'Supplier', 'Order Date', 'Expected Date', 'Line', 'Category', 'Subcategory', 'Description', 'Manufacturer', 'Model', 'Job', 'Unit', 'Quantity', 'UOM', 'Notes'], ['PO-EXAMPLE', 'Example Supplier', '2026-01-15', '2026-02-01', 1, 'Fans', 'Supply Fans', 'Supply Fan 24 in', '', '', 'TM 1020', 'AHU-1', 2, 'pcs', '']],
     done: r => `${plural(r.orders, 'new PO')}, ${plural(r.lines, 'line')} added or updated, ${num(r.unchanged)} unchanged.` },
   opening: { title: 'Import opening inventory', url: '/import/opening', intro: 'For stock already in the building. This creates no purchase orders and no receiving records. Leave the date blank if it is unknown.', name: 'opening-inventory-template',
-    template: [['Category', 'Subcategory', 'Description', 'Quantity', 'UOM', 'Job', 'Unit', 'Location', 'Received Date', 'Manufacturer', 'Model', 'Notes', 'Photo File'], ['Motors', '', 'Motor 5 HP', 3, 'pcs', 'TM 1020', 'AHU-1', 'Rack C1', '', '', '', '', 'motor.jpg']],
+    template: [['Category', 'Subcategory', 'Description', 'Quantity', 'UOM', 'Job', 'Unit', 'Location', 'Received Date', 'Manufacturer', 'Model', 'Notes', 'Photo File'], ['Motors', '', 'Motor 5 HP', 3, 'pcs', 'TM 1020', 'AHU-1', 'R2 A1 L1', '', '', '', '', 'motor.jpg']],
     done: r => `${plural(r.items, 'item')} added to inventory.` },
 };
 export function Importer({ kind, onClose }) {
