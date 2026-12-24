@@ -33,16 +33,22 @@ export async function seedDemo({ app, db, platform }) {
   const po = async (po_number, supplier, ordered, expected, items, x) => (await call('karan', 'POST', '/pos', { po_number, supplier, order_date: day(ordered), expected_date: expected === null ? null : day(expected), items, ...x })).id;
 
   await po('PO-10582', 'Northwind Fan & Motor', -21, 0, [
-    line('Supply Fans', 'Supply Fan 24 in Plenum', '26045', 'AHU-01', 2, { manufacturer: 'Sample Air', model: 'PF-24' }), line('Supply Fans', 'Supply Fan 30 in Plenum', '26048', 'AHU-03', 1, { manufacturer: 'Sample Air', model: 'PF-30' }),
-    line('Motors', 'Motor 10 HP TEFC', '26045', 'AHU-01', 2, { manufacturer: 'Sample Motor Co', model: 'SM-215T-10', specs: { Horsepower: '10', Voltage: '575' } }), line('Motors', 'Motor 5 HP TEFC', '26052', 'AHU-02', 3, { manufacturer: 'Sample Motor Co', model: 'SM-184T-5', specs: { Horsepower: '5', Voltage: '575' } })]);
+    line('Supply Fans', 'Supply Fan 24 in Plenum', 'TM 1020', 'RTU-2', 2, { manufacturer: 'Sample Air', model: 'PF-24' }), line('Supply Fans', 'Supply Fan 30 in Plenum', 'TM 1024', 'AHU-1', 1, { manufacturer: 'Sample Air', model: 'PF-30' }),
+    line('Motors', 'Motor 10 HP TEFC', 'TM 1020', 'RTU-2', 2, { manufacturer: 'Sample Motor Co', model: 'SM-215T-10', specs: { Horsepower: '10', Voltage: '575' } }), line('Motors', 'Motor 5 HP TEFC', 'TM 1031', 'MAU-1', 3, { manufacturer: 'Sample Motor Co', model: 'SM-184T-5', specs: { Horsepower: '5', Voltage: '575' } })]);
   const coils = await po('PO-10575', 'Lakeshore Coil', -34, -2, [
-    line('DX Coil', 'DX Coil 6 Row', '26045', 'AHU-01', 2), line('DX Coil', 'DX Coil 4 Row', '26048', 'AHU-03', 4), line('DX Coil', 'DX Coil 4 Row', '26052', 'AHU-02', 8), line('HW Coil', 'Hot Water Coil 2 Row', '26045', 'AHU-01', 2), line('HW Coil', 'Hot Water Coil 1 Row', '26048', 'AHU-03', 3), line('CW Coil', 'Chilled Water Coil 8 Row', '26052', 'AHU-02', 2), line('Condenser Coil', 'Condenser Coil Microchannel', '26061', 'RTU-01', 4)]);
+    line('DX Coil', 'DX Coil 6 Row', 'TM 1020', 'RTU-2', 2), line('DX Coil', 'DX Coil 4 Row', 'TM 1024', 'AHU-1', 4), line('DX Coil', 'DX Coil 4 Row', 'TM 1031', 'MAU-1', 8), line('HW Coil', 'Hot Water Coil 2 Row', 'TM 1020', 'RTU-2', 2), line('HW Coil', 'Hot Water Coil 1 Row', 'TM 1024', 'AHU-1', 3), line('CW Coil', 'Chilled Water Coil 8 Row', 'TM 1031', 'MAU-1', 2), line('Condenser Coil', 'Condenser Coil Microchannel', 'TM 1031', 'RTU-3', 4)]);
   const misc = await po('PO-10568', 'Prairie Controls Supply', -40, -9, [
-    line('VFDs', 'VFD 10 HP 575 V', '26045', 'AHU-01', 2), line('Dampers', 'Motorized Damper 48 x 24', '26045', 'AHU-01', 3), line('Filters', 'Filter 24 x 24 x 2 MERV 13', '26048', 'AHU-03', 24), line('Compressors', 'Scroll Compressor 15 Ton', '26061', 'RTU-01', 2), line('Electrical Components', 'Contactor 40 A', '26061', 'RTU-01', 2, { uom: 'box' }), line('Mechanical Components', 'Refrigerant Hose 1/2 in', null, null, 150, { uom: 'ft' })]);
-  const motors = await po('PO-10577', 'Northwind Fan & Motor', -28, 6, [line('Motors', 'Motor 15 HP TEFC', '26061', 'RTU-01', 4), line('Return Fans', 'Return Fan 27 in', '26045', 'AHU-02', 2), line('Exhaust Fans', 'Exhaust Fan 18 in', '26048', 'AHU-03', 3)]);
-  await po('PO-10590', 'Prairie Controls Supply', -6, 12, [line('VFDs', 'VFD 5 HP 575 V', '26052', 'AHU-02', 3)], { state: 'held', notes: 'Waiting for voltage confirmation' });
-  await po('PO-10594', 'Lakeshore Coil', -4, 20, [line('CW Coil', 'Chilled Water Coil 6 Row', '26061', 'RTU-01', 1), line('HW Coil', 'Hot Water Coil 2 Row', '26045', 'AHU-02', 2)]);
-  await po('PO-10551', 'Prairie Controls Supply', -60, null, [line('Filters', 'Filter 20 x 20 x 2', '26048', 'AHU-03', 12)], { state: 'cancelled', notes: 'Reordered on PO-10568' });
+    line('VFDs', 'VFD 10 HP 575 V', 'TM 1020', 'RTU-2', 2), line('Dampers', 'Motorized Damper 48 x 24', 'TM 1020', 'RTU-2', 3), line('Filters', 'Filter 24 x 24 x 2 MERV 13', 'TM 1024', 'AHU-1', 24), line('Compressors', 'Scroll Compressor 15 Ton', 'TM 1031', 'RTU-3', 2), line('Electrical Components', 'Contactor 40 A', 'TM 1031', 'RTU-3', 2, { uom: 'box' }), line('Mechanical Components', 'Refrigerant Hose 1/2 in', null, null, 150, { uom: 'ft' })]);
+  const motors = await po('PO-10577', 'Northwind Fan & Motor', -28, 6, [line('Motors', 'Motor 15 HP TEFC', 'TM 1031', 'RTU-3', 4), line('Return Fans', 'Return Fan 27 in', 'TM 1020', 'RTU-1', 2), line('Exhaust Fans', 'Exhaust Fan 18 in', 'TM 1024', 'AHU-1', 3)]);
+  await po('PO-10590', 'Prairie Controls Supply', -6, 12, [line('VFDs', 'VFD 5 HP 575 V', 'TM 1031', 'MAU-1', 3)], { state: 'held', notes: 'Waiting for voltage confirmation' });
+  await po('PO-10594', 'Lakeshore Coil', -4, 20, [line('CW Coil', 'Chilled Water Coil 6 Row', 'TM 1031', 'RTU-3', 1), line('HW Coil', 'Hot Water Coil 2 Row', 'TM 1020', 'RTU-1', 2)]);
+  await po('PO-10551', 'Prairie Controls Supply', -60, null, [line('Filters', 'Filter 20 x 20 x 2', 'TM 1024', 'AHU-1', 12)], { state: 'cancelled', notes: 'Reordered on PO-10568' });
+
+  // Two fans ordered for AHU-1 and only one arrived. The one fan for MAU-2 arrived complete.
+  const split = await po('PO-10601', 'Northwind Fan & Motor', -14, 4, [
+    line('Supply Fans', 'Supply Fan 22 in Plenum', 'TM 1020', 'AHU-1', 2, { manufacturer: 'Sample Air', model: 'PF-22' }), line('Supply Fans', 'Supply Fan 18 in Plenum', 'TM 1020', 'MAU-2', 1, { manufacturer: 'Sample Air', model: 'PF-18' })]);
+  // The same sample projects as Dispatch Check.
+  for (const [n, name] of [['TM 1020', 'Maple Grove School'], ['TM 1024', 'Harbour Medical Clinic'], ['TM 1031', 'Northgate Warehouse'], ['TM 1035', 'Start Here Test Project']]) await db.query('insert into projects(job_number,name) values ($1,$2) on conflict (lower(job_number)) do update set name = excluded.name', [n, name]);
 
   const photo = async (who, k, caption) => (await call(who, 'POST', '/photos', { ...photos[k], caption })).id;
   // take: [line number, quantity, [[location, quantity], ...], extras]
@@ -66,14 +72,16 @@ export async function seedDemo({ app, db, platform }) {
   await receive('maria', motors, 1, [[1, 3, [['Rack C1', 2], ['Motor Storage', 1]], { photoIds: [await photo('maria', 'motor', 'As delivered'), await photo('maria', 'nameplate', 'Motor nameplate')] }], [2, 2, [['Rack B2', 2]], { photoIds: [await photo('maria', 'fan', 'Return fan')] }]], { packingSlip: 'NW-5512' });
   await receive('steve', motors, 0, [[3, 2, [['Rack B2', 1], ['Rack A2', 1]]]], { packingSlip: 'NW-5530' });
 
-  const find = async q => (await call('steve', 'GET', '/inventory?q=' + encodeURIComponent(q)))[0], at = i => ({ batchId: i.batch_id, locationId: i.location_id, condition: i.condition });
-  await call('maria', 'POST', '/inventory/issue', { ...at(await find('VFD 10 HP')), qty: 1 });
-  await call('steve', 'POST', '/inventory/issue', { ...at(await find('Motorized Damper')), qty: 1 });
+  await receive('steve', split, 0, [[1, 1, [['Rack B2', 1]]], [2, 1, [['Rack B2', 1]]]], { packingSlip: 'NW-5561' });
+
+  const find = async name => (await call('steve', 'GET', '/inventory')).find(i => i.description === name), at = i => ({ batchId: i.batch_id, locationId: i.location_id, condition: i.condition });
+  await call('maria', 'POST', '/inventory/issue', { ...at(await find('VFD 10 HP 575 V')), qty: 1 });
+  await call('steve', 'POST', '/inventory/issue', { ...at(await find('Motorized Damper 48 x 24')), qty: 1 });
   await call('steve', 'POST', '/inventory/problem', { ...at(await find('Hot Water Coil 1 Row')), qty: 1, problem: 'damaged', reason: 'Fins crushed on one corner', photoIds: [await photo('steve', 'damage', 'Crushed fins')] });
-  await call('maria', 'POST', '/inventory/problem', { ...at(await find('Scroll Compressor')), qty: 1, problem: 'hold', reason: 'Oil level to be checked by supplier' });
-  await call('steve', 'POST', '/inventory/move', { ...at(await find('Condenser Coil')), qty: 1, toLocationId: P('Rack A1') });
+  await call('maria', 'POST', '/inventory/problem', { ...at(await find('Scroll Compressor 15 Ton')), qty: 1, problem: 'hold', reason: 'Oil level to be checked by supplier' });
+  await call('steve', 'POST', '/inventory/move', { ...at(await find('Condenser Coil Microchannel')), qty: 1, toLocationId: P('Rack A1') });
   // Opening inventory: stock that was here before the app. No PO, no receipt, and an unknown date stays unknown.
-  await call('karan', 'POST', '/opening', { categoryId: C('Supply Fans'), description: 'Supply Fan 20 in Plenum', qty: 2, job: '26039', unit: 'AHU-05', locationId: P('Fan Storage') });
+  await call('karan', 'POST', '/opening', { categoryId: C('Supply Fans'), description: 'Supply Fan 20 in Plenum', qty: 2, job: 'TM 1035', unit: 'AHU-2', locationId: P('Fan Storage') });
   await call('karan', 'POST', '/opening', { categoryId: C('Motors'), description: 'Motor 7.5 HP ODP', qty: 3, locationId: P('Motor Storage'), received: day(-120), notes: 'Spare stock' });
   await db.query(`delete from sessions`);
 }

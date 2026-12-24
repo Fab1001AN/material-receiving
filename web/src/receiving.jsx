@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ArrowLeft, Split, Camera, Check, Printer, Maximize, Minimize, X, TriangleAlert, CircleCheck } from 'lucide-react';
 import { useData, useSave, toast } from './api.js';
-import { day, Drawer, Empty, Err, Field, go, Load, LocationSelect, num, plural, qty, Stepper, Unit, useApp, useDebounced } from './ui.jsx';
+import { day, Drawer, Empty, Err, Field, go, jobName, Load, LocationSelect, num, plural, qty, Stepper, Unit, useApp, useDebounced } from './ui.jsx';
 import { PhotoPicker } from './photos.jsx';
 import { PrintPanel, printSheets, Sheet } from './print.jsx';
 
@@ -76,7 +76,7 @@ function Receive({ poId }) {
 
 function LineExtras({ line: l, x, set, mode, onClose }) {
   const total = x.splits.reduce((a, s) => a + (Number(s.qty) || 0), 0), left = Math.round((Number(x.qty) - total) * 1000) / 1000, edit = (i, v) => set(y => ({ ...y, splits: y.splits.map((s, n) => n === i ? { ...s, ...v } : s) }));
-  return <Drawer title={l.description} sub={`${l.job_number ? `Job ${l.job_number} ` : ''}${l.unit_number ?? ''}`} onClose={onClose}>
+  return <Drawer title={l.description} sub={`${l.job_number ? `${jobName(l.job_number)} ` : ''}${l.unit_number ?? ''}`} onClose={onClose}>
     <section><h3>Photos</h3><PhotoPicker captions photos={x.photos} onChange={photos => set(y => ({ ...y, photos }))} /></section>
     <section><h3>Storage</h3>{x.splits.map((s, i) => <div className="splitrow" key={i}><Stepper value={s.qty} decimals={l.decimals} label="Quantity here" onChange={v => edit(i, { qty: v })} /><LocationSelect places={l.places.filter(p => p.id === s.locationId || !x.splits.some(o => o.locationId === p.id))} value={s.locationId} onChange={v => edit(i, { locationId: v })} />{x.splits.length > 1 && <button className="icon" aria-label="Remove this location" onClick={() => set(y => { const splits = y.splits.filter((_, n) => n !== i); return { ...y, splits: splits.length === 1 ? [{ ...splits[0], qty: y.qty }] : splits }; })}><X /></button>}</div>)}
       {left !== 0 && <p className="err"><TriangleAlert />{left > 0 ? `${num(left)} still to place` : `${num(-left)} too many. ${num(x.qty)} arrived.`}</p>}

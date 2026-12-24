@@ -40,7 +40,7 @@ function Main({ session, reload }) {
 }
 const presetOf = (kind, v) => kind === 'problems' ? { mode: 'material', show: 'problem' } : kind === 'main' ? { mode: 'material', main: Number(v) } : kind === 'search' ? { mode: 'material', q: v ?? '', show: 'all' } : { mode: 'material' };
 
-/** Lets another website link straight to a unit: /#/job/26045/AHU-01 */
+/** Lets another website link straight to a unit: /#/job/TM%201020/AHU-1 */
 function FindJob({ job, unit }) {
   const d = useData(`/projects?q=${encodeURIComponent(job)}`);
   return <Load of={d}>{list => { const p = list.find(x => x.job_number.toLowerCase() === job.toLowerCase()), u = unit && p?.units.find(x => x.unit_number.toLowerCase() === unit.toLowerCase()); return p && (!unit || u) ? <Project projectId={p.id} unitId={u?.id} /> : <Empty>No purchased materials are recorded for job {job} {unit}.</Empty>; }}</Load>;

@@ -23,8 +23,10 @@ export const CONDITION = { available: ['Available', 'green'], hold: ['On hold', 
 const PO = { 'Not Received': 'plain', 'Partially Received': 'amber', 'Fully Received': 'green', 'On Hold': 'amber', Cancelled: 'grey' };
 export const Status = ({ is }) => <span className={'tag ' + (PO[is] ?? CONDITION[is]?.[1] ?? 'plain')}>{CONDITION[is]?.[0] ?? is}</span>;
 
+/** "Job 26045", but "TM 1020" when the number already has its own prefix. */
+export const jobName = j => /^\d/.test(j) ? `Job ${j}` : j;
 /** The unit number, set the way it reads on the printed sheet. */
-export const Unit = ({ job, unit, big }) => <span className={'unit' + (big ? ' big' : '')}><b>{unit || (job ? 'No unit' : 'General stock')}</b>{job && <small>Job {job}</small>}</span>;
+export const Unit = ({ job, unit, big }) => <span className={'unit' + (big ? ' big' : '')}><b>{unit || (job ? 'No unit' : 'General stock')}</b>{job && <small>{jobName(job)}</small>}</span>;
 
 export const Err = ({ e }) => e ? <p className="err" role="alert"><TriangleAlert />{e.message}</p> : null;
 export function Load({ of, children }) { if (of.data) return children(of.data); if (of.error) return <div className="card pad"><Err e={of.error} /><button onClick={() => of.reload()}>Try again</button></div>; return <p className="soft pad" role="status">Loading</p>; }

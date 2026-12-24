@@ -18,8 +18,8 @@ You confirmed that the HVACFlow project on GitHub is **not** your production pla
 | Step | What to do |
 |---|---|
 | Link to planning | **Settings > Connections**: enter its address, and optionally a link to one unit |
-| Link from planning | Open `https://YOUR-ADDRESS/#/job/26045/AHU-01` |
-| Show materials in planning | Create a read-only key, then call `GET /api/v1/projects/26045/units/AHU-01/materials` |
+| Link from planning | Open `https://YOUR-ADDRESS/#/job/TM%201020/AHU-1` |
+| Show materials in planning | Create a read-only key, then call `GET /api/v1/projects/TM%201020/units/AHU-1/materials` |
 | Send projects and units here | Create a key that can sync, then call `POST /api/v1/projects/sync` |
 | Send purchase orders here | `POST /api/v1/purchase-orders/sync`, or keep using the Excel/CSV import |
 
