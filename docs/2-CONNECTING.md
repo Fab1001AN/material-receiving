@@ -49,7 +49,7 @@ When someone marks a unit as dispatched in Dispatch Check:
 6. Sending the same dispatch twice, or dispatching again after a new date, subtracts nothing more.
 7. If this app cannot be reached, the dispatch still goes ahead and the update is sent again later.
 
-Project numbers are written **TM 1020** in both apps. Dispatch Check samples currently use `1020` and need changing before the two are linked.
+Project numbers are written **TM 1020** in both apps. Dispatch Check adds TM by itself when someone types only `1020`.
 
 ## Usernames
 
