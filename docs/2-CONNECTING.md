@@ -35,6 +35,27 @@ Until projects are synced, this app adds a job or unit when it first sees one on
 
 If the planning software is unavailable, receiving carries on as normal. The next sync catches up.
 
+## Planned: Dispatch Check removes a unit's materials when it ships
+
+**Status: requested by Karan on December 24, 2026. Not built yet.**
+
+When someone marks a unit as dispatched in Dispatch Check, the fans, coils and other purchased materials for that unit should leave this app's inventory automatically.
+
+How it should work:
+
+1. Dispatch Check tells this app that a unit has shipped, using the job and unit number, or a shared permanent ID.
+2. This app takes out whatever is still in stock for that unit and records it as "Dispatched with unit", with the date and who dispatched it. Receiving history stays.
+3. Material already issued to production is not subtracted a second time.
+4. Sending the same dispatch twice subtracts only once.
+5. If this app cannot be reached, the dispatch still goes ahead and the update is sent again later.
+
+To settle before building:
+
+- [ ] Which material counts: everything assigned to the unit, or only some categories?
+- [ ] Damaged or held items, and items still outstanding on a PO: leave them and show a warning?
+- [ ] If a dispatch is undone, should the materials come back into stock?
+- [ ] Project numbers must match in both apps. Dispatch Check samples use `1020`, this app's samples use `TM 1020`.
+
 ## Usernames
 
 Each employee has a username and individual permissions. Give people the same username as in your other software. When the two are linked, one sign-in service can recognise that username, while the permissions set here continue to decide what each person can do. That link is not built yet: it depends on how the other software signs people in.
