@@ -1,5 +1,6 @@
 import { fail, fmtQty, id, need, quantity, round, text, uuid } from './util.js';
 import { change, log } from './app.js';
+import { projectNumber } from './project-number.js';
 import { usableLocation } from './catalog.js';
 import { projectAndUnit } from './projects.js';
 import { attach } from './receiving.js';
@@ -108,10 +109,10 @@ export default [
     else if (b.kind === 'unit') {
       await q('select 1 from batches where id=$1 for update', [id(b.batchId)]);
       const [it] = await q('select * from v_batch where batch_id=$1', [id(b.batchId)]); if (!it) fail(404, 'Item not found.');
-      const place = await projectAndUnit(q, b.job, b.unit);
+      const job = projectNumber(b.job), place = await projectAndUnit(q, job, b.unit);
       await q('update batches set project_id=$2, unit_id=$3 where id=$1', [it.batch_id, place.project_id, place.unit_id]);
-      await log(q, ctx, 'Assigned to another unit', { component: it.description, job: text(b.job), unit: text(b.unit), po: it.po_number, poId: it.po_id, uom: it.uom, batchId: it.batch_id, detail: reason,
-        qty: round((await q('select coalesce(sum(qty),0) as n from stock where batch_id=$1', [it.batch_id]))[0].n) || null, before: { job: it.job_number, unit: it.unit_number }, after: { job: text(b.job), unit: text(b.unit) } });
+      await log(q, ctx, 'Assigned to another unit', { component: it.description, job, unit: text(b.unit), po: it.po_number, poId: it.po_id, uom: it.uom, batchId: it.batch_id, detail: reason,
+        qty: round((await q('select coalesce(sum(qty),0) as n from stock where batch_id=$1', [it.batch_id]))[0].n) || null, before: { job: it.job_number, unit: it.unit_number }, after: { job, unit: text(b.unit) } });
     } else fail(400, 'Choose what to correct.');
   })],
   // Projects and units

@@ -1,13 +1,14 @@
 /** API for other applications. Version 1, documented in docs/openapi.json. Uses API keys, never employee sign-ins. */
 import { fail, need, text } from './util.js';
 import { change, log } from './app.js';
+import { projectNumber } from './project-number.js';
 import { planPoImport, runPoImport } from './imports.js';
 import { unitMaterials } from './inventory.js';
 import { readPhoto } from './photos.js';
 
 const V = '/api/v1', photoUrls = ids => (ids ?? []).map(p => ({ id: p, url: `${V}/photos/${p}`, thumbnail: `${V}/photos/${p}?size=thumb` }));
 async function findProject(q, key) {   // our ID, the planning system's own ID, or the job number
-  const [p] = await q('select id from projects where id::text=$1 or external_id=$1 or lower(job_number)=lower($1) order by (id::text=$1) desc, (external_id=$1) is true desc limit 1', [key]);
+  const [p] = await q('select id from projects where id::text=$1 or external_id=$1 or lower(job_number)=lower($2) order by (id::text=$1) desc, (external_id=$1) is true desc limit 1', [key, projectNumber(key)]);
   return p?.id ?? fail(404, 'No project with that ID or job number.', 'not_found');
 }
 const note = 'Purchased materials only. This is not a measure of production readiness.';
@@ -43,7 +44,7 @@ export default [
     };
     let added = 0, matched = 0;
     for (const p of projects) {
-      const job = need(p.job_number, 'job_number', 60), ext = need(p.id, 'project id', 100), name = text(p.name, 200);
+      const job = projectNumber(need(p.job_number, 'job_number', 60)) ?? fail(400, 'job_number is required.'), ext = need(p.id, 'project id', 100), name = text(p.name, 200);
       let pid = await claim('projects', ext, 'lower(job_number)=lower($1)', [job], `Job ${job}`);
       if (pid) { matched++; await q('update projects set job_number=$2,name=coalesce($3,name),external_system=$4,external_id=$5,synced_at=now() where id=$1', [pid, job, name, sys, ext]); }
       else { added++; [{ id: pid }] = await q('insert into projects(job_number,name,external_system,external_id,synced_at) values ($1,$2,$3,$4,now()) returning id', [job, name, sys, ext]); }

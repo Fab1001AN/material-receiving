@@ -15,7 +15,7 @@ function lines(s, max, min) {
 }
 export function layoutSheet(s) {
   const out = [], put = (text, x, y, size, width) => out.push({ text, x, y, size, width: Math.min(width ?? Infinity, textWidth(text, size)) });
-  const big = upper(s.unit || (s.job ? `Job ${s.job}` : 'General stock')), top = s.unit ? `JOB ${upper(s.job)}` : s.job ? 'NO UNIT ASSIGNED' : 'NO JOB ASSIGNED';
+  const big = upper(s.unit || (s.job ? s.job : 'General stock')), top = s.unit ? `JOB ${upper(s.job)}` : s.job ? 'NO UNIT ASSIGNED' : 'NO JOB ASSIGNED';
   const warn = s.warning ? `DO NOT USE: ${upper(s.warning)}` : null;
   put(top, LEFT, 28, fit(top, 22, warn ? 135 : WIDE));
   if (warn) { const z = fit(warn, 15, 122); put(warn, LEFT + WIDE - textWidth(warn, z), 26, z); }

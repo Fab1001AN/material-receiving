@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Search, Download, Move, Printer, Images, ClipboardList, Factory, ChevronRight } from 'lucide-react';
 import { useData } from './api.js';
-import { Art, byRack, day, Drawer, Empty, go, jobName, Load, num, qty, Racks, Status, Tabs, Unit, useApp, useCan, useDebounced } from './ui.jsx';
+import { Art, byRack, day, Drawer, Empty, go, Load, num, qty, Racks, Status, Tabs, Unit, useApp, useCan, useDebounced } from './ui.jsx';
 import { Photo } from './photos.jsx';
 import { ItemDrawer } from './item.jsx';
 import { PrintDrawer } from './print.jsx';
@@ -66,7 +66,7 @@ function GroupPane({ c, onClose }) {
   return <Drawer title={c.name} onClose={onClose}><Load of={d}>{rows => {
     const units = groupBy(rows, r => `${r.job_number ?? ''}|${r.unit_number ?? ''}`), jobs = groupBy(rows, r => r.job_number ?? 'No job'), sum = a => a.reduce((x, r) => x + r.qty, 0);
     return <><p className="total"><b>{num(sum(rows))}</b> available</p>
-      {jobs.size > 0 && <><h3>By job</h3><ul className="jobs">{[...jobs].map(([j, a]) => <li key={j}><span>{j === 'No job' ? j : jobName(j)}</span><b>{num(sum(a))}</b></li>)}</ul></>}
+      {jobs.size > 0 && <><h3>By job</h3><ul className="jobs">{[...jobs].map(([j, a]) => <li key={j}><span>{j === 'No job' ? j : j}</span><b>{num(sum(a))}</b></li>)}</ul></>}
       {rows.length === 0 && <Empty>None in stock right now.</Empty>}
       {[...units].map(([k, a]) => <section className="ugroup" key={k}><header><Unit job={a[0].job_number} unit={a[0].unit_number} /><span className="n">{num(sum(a))}</span></header>{a.map(r => <article key={`${r.batch_id}-${r.location_id}`}>
         <div className="facts">{r.photo_ids?.length > 0 && <button className="thumb" aria-label="View photos" onClick={() => setItem({ r, start: 'photos' })}><Photo thumb id={r.photo_ids[0]} /></button>}<div><b>{r.description}</b><p><b>{qty(r.qty, r.uom)}</b> in <b>{r.location}</b></p><small>{num(r.received_qty)} {r.uom} received {day(r.received_at)}{r.received_by && ` by ${r.received_by}`}{r.po_number && `, ${r.po_number}`}</small></div></div>
@@ -80,12 +80,12 @@ function Quick({ r, onGo }) {
 function FindUnit() {
   const [q, set] = useState(''), d = useData(`/projects?q=${encodeURIComponent(useDebounced(q))}`);
   return <><div className="find small"><Search /><input type="search" aria-label="Find a project or unit" placeholder="Job number, project name or unit" value={q} onChange={e => set(e.target.value)} /></div>
-    <Load of={d}>{list => list.length ? <ul className="projects">{list.map(p => <li className="card pad" key={p.id}><button className="jobname" onClick={() => go(`project/${p.id}`)}>{jobName(p.job_number)}<small>{p.name ?? 'All units'}</small></button><div className="row">{p.units.map(u => <button key={u.id} className="unitbtn" onClick={() => go(`project/${p.id}/${u.id}`)}>{u.unit_number}</button>)}</div></li>)}</ul> : <Empty>No project or unit matches.</Empty>}</Load></>;
+    <Load of={d}>{list => list.length ? <ul className="projects">{list.map(p => <li className="card pad" key={p.id}><button className="jobname" onClick={() => go(`project/${p.id}`)}>{p.job_number}<small>{p.name ?? 'All units'}</small></button><div className="row">{p.units.map(u => <button key={u.id} className="unitbtn" onClick={() => go(`project/${p.id}/${u.id}`)}>{u.unit_number}</button>)}</div></li>)}</ul> : <Empty>No project or unit matches.</Empty>}</Load></>;
 }
 export function Project({ projectId, unitId }) {
   const d = useData(`/projects/${projectId}/materials${unitId ? `?unit=${unitId}` : ''}`), [item, setItem] = useState(null), { settings } = useApp(), po = useCan('view_po');
   return <Load of={d}>{({ project: p, units, rows }) => { const u = units.find(x => x.id === unitId), link = u && settings.planning_unit_url ? settings.planning_unit_url.replace(/\{job\}/g, encodeURIComponent(p.job_number)).replace(/\{unit\}/g, encodeURIComponent(u.unit_number)) : null;
-    return <><button className="link back" onClick={() => history.length > 1 && !window.MATERIALS_PREVIEW ? history.back() : go('inventory')}><ArrowLeft />Back</button><div className="head"><div><h1 className="unittitle">{u?.unit_number ?? jobName(p.job_number)}</h1><p className="soft">{u ? jobName(p.job_number) : p.name}{u && p.name && `, ${p.name}`}</p></div>{link && <a className="btn" href={link} target="_blank" rel="noreferrer">Open in {settings.planning_name}</a>}</div>
+    return <><button className="link back" onClick={() => history.length > 1 && !window.MATERIALS_PREVIEW ? history.back() : go('inventory')}><ArrowLeft />Back</button><div className="head"><div><h1 className="unittitle">{u?.unit_number ?? p.job_number}</h1><p className="soft">{u ? p.job_number : p.name}{u && p.name && `, ${p.name}`}</p></div>{link && <a className="btn" href={link} target="_blank" rel="noreferrer">Open in {settings.planning_name}</a>}</div>
       <div className="row"><button className="chip" aria-pressed={!unitId} onClick={() => go(`project/${p.id}`)}>All units</button>{units.map(x => <button key={x.id} className="chip" aria-pressed={x.id === unitId} onClick={() => go(`project/${p.id}/${x.id}`)}>{x.unit_number}</button>)}</div>
       <p className="soft">Purchased materials only. Fabricated parts are tracked separately.</p>
       {rows.length === 0 ? <Empty>No purchased materials are recorded for this {unitId ? 'unit' : 'job'}.</Empty> : <ul className="mats">{rows.map(r => <li className="card" key={r.id}>

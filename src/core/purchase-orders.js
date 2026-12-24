@@ -1,5 +1,6 @@
 import { date, fail, fmtQty, id, need, quantity, text } from './util.js';
 import { change, log } from './app.js';
+import { projectNumber } from './project-number.js';
 import { projectAndUnit, supplierId } from './projects.js';
 
 const STATUS = ['Not Received', 'Partially Received', 'Fully Received', 'On Hold', 'Cancelled'];
@@ -73,6 +74,7 @@ const ref = l => ({ component: l.description, job: l.job_number, unit: l.unit_nu
 
 /** Adds or updates one PO line. Shared by the PO form, file import and the integration API. */
 export async function saveLine(q, ctx, poId, number, existing, keep, it, label) {
+  it = { ...it, job_number: projectNumber(it.job_number) };
   const description = need(it.description, `${label}: component name`, 200);
   const [cat] = await q('select id from categories where id=$1', [id(it.category_id, `${label}: category`)]); if (!cat) fail(400, `${label}: choose a category.`);
   const [uom] = await q('select * from uoms where code=$1', [it.uom || 'pcs']); if (!uom) fail(400, `${label}: unit of measure "${it.uom}" is not set up.`);

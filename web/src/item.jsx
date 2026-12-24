@@ -4,6 +4,7 @@ import { toast, useData, useSave } from './api.js';
 import { CONDITION, day, Drawer, Err, Field, Load, LocationSelect, num, qty, Status, Stepper, Unit, useApp, when } from './ui.jsx';
 import { Photo, PhotoPicker, Viewer } from './photos.jsx';
 import { PrintDrawer } from './print.jsx';
+import { projectNumber } from '../../src/core/project-number.js';
 
 const HISTORY = { receive: 'Received', opening: 'Opening inventory', move: 'Moved', issue: 'Issued to production', return: 'Returned to inventory', problem: 'Reported', release: 'Released', supplier_return: 'Returned to supplier', receipt_correction: 'Receiving corrected', count_correction: 'Count corrected' };
 const ACTIONS = {
@@ -51,7 +52,7 @@ function Action({ kind, b, s, done }) {
     {kind === 'correct' && <div className="choices">{fixes.map(([k, t, h]) => <label key={k}><input type="radio" name="fix" checked={what === k} onChange={() => setWhat(k)} /><span><b>{t}</b><small>{h}</small></span></label>)}</div>}
     {kind === 'problem' && <div className="row">{[['damaged', 'Damaged'], ['incorrect', 'Incorrect'], ['rejected', 'Rejected'], ['hold', 'Put on hold']].map(([k, t]) => <button type="button" key={k} className="chip" aria-pressed={what === k} onClick={() => setWhat(k)}>{t}</button>)}</div>}
     {(kind !== 'correct' || (what && what !== 'unit')) && <Field label={{ less: 'How many are missing', more: 'How many extra', receipt: 'How many did not arrive' }[what] ?? 'Quantity'}><Stepper value={n} onChange={setN} min={0} max={more ? undefined : max} decimals={b.decimals} /></Field>}
-    {what === 'unit' && <div className="formgrid"><Field label="Job number"><input value={job} onChange={e => setJob(e.target.value)} /></Field><Field label="Unit number"><input value={unit} onChange={e => setUnit(e.target.value)} /></Field></div>}
+    {what === 'unit' && <div className="formgrid"><Field label="Job number"><input placeholder="TM 1020" value={job} onChange={e => setJob(e.target.value)} onBlur={() => setJob(projectNumber(job) ?? '')} /></Field><Field label="Unit number"><input value={unit} onChange={e => setUnit(e.target.value)} /></Field></div>}
     {(kind === 'move' || returning || kind === 'problem' || more) && <Field label={kind === 'move' ? 'Move to' : returning || more ? 'Location' : 'Move to (optional)'}><LocationSelect all={catalog.locations} exclude={kind === 'move' ? s?.location_id : null} value={more ? place : to} onChange={setTo} /></Field>}
     {kind === 'supplier' && b.po_line_id && <label className="check"><input type="checkbox" checked={again} onChange={e => setAgain(e.target.checked)} />The supplier will send a replacement (makes it outstanding again)</label>}
     <Field label={needWhy ? (kind === 'problem' ? 'What is wrong' : 'Reason') : 'Note (optional)'}><textarea value={why} maxLength={500} onChange={e => setWhy(e.target.value)} /></Field>

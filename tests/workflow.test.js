@@ -181,6 +181,16 @@ test('racks: adds every position once, tidies codes, and suggests by category, r
   assert.deepEqual(r.items[0].places.slice(0, 2).map(l => l.name), ['R2 A1 L1', 'R2 A1 L2']); assert.match(r.items[0].places[0].why, /TM 1 is already here/); assert.match(r.items[0].places[1].why, /on this rack/);
   assert.equal(r.items[1].places[0].name, 'R1 A1 L1'); assert.match(r.items[1].places[0].why, /nothing recorded here/); await balanced();
 });
+test('project numbers always start with TM, however they are typed or imported', async () => {
+  const line = job_number => ({ category_id: C('VFDs'), description: 'VFD', job_number, unit_number: 'AHU-1', ordered_qty: 1 });
+  const id = (await karan.ok('/api/pos', { po_number: 'PO-TM', supplier: 'X', items: ['1020', 'tm1020', 'TM-1020', ' TM  1020 ', 'Tm 1020'].map(line) })).id, p = await po(id);
+  assert.ok(p.items.every(l => l.job_number === 'TM 1020')); assert.equal(new Set(p.items.map(l => l.project_id)).size, 1);
+  const rows = [['PO Number', 'Supplier', 'Category', 'Description', 'Job', 'Unit', 'Qty'], ['PO-TM2', 'X', 'VFDs', 'VFD', 1020, 'AHU-1', 1]]; assert.equal((await karan.ok('/api/import/pos', { rows })).lines, 1);
+  rows[1][4] = 'TM 1020'; assert.equal((await karan.ok('/api/import/pos', { rows })).unchanged, 1, 'same order written with TM is not a second one');
+  await karan.ok('/api/opening', { categoryId: C('VFDs'), description: 'Old VFD', qty: 1, job: '1020', unit: 'ahu-1', locationId: L('Receiving Area') });
+  const list = await karan.ok('/api/projects?q=1020'); assert.deepEqual(list.map(x => x.job_number), ['TM 1020']); assert.equal(list[0].units.length, 1); refused(await karan.post('/api/pos', { po_number: 'PO-TM3', supplier: 'X', items: [line('TM')] }), 400, /needs a job number/);
+  assert.equal((await t.db.query(`select 1 from projects where job_number not like 'TM %'`)).length, 0);
+});
 test('integration API: keys, project sync without duplicates, materials', async () => {
   const read = (await karan.ok('/api/keys', { name: 'Planning' })).key, write = (await karan.ok('/api/keys', { name: 'Planning sync', canWrite: true })).key, x = t.person(), h = k => ({ authorization: `Bearer ${k}` });
   assert.equal((await x.get('/api/v1/inventory')).status, 401); assert.equal((await x.post('/api/v1/projects/sync', {}, h(read))).status, 403);
@@ -195,7 +205,7 @@ test('integration API: keys, project sync without duplicates, materials', async 
 });
 test('activity log records who, what, before and after', async () => {
   const a = await karan.ok('/api/activity?all=1'); for (const x of ['PO created', 'Received (partial)', 'Received', 'Print requested', 'Reprint requested', 'Moved', 'Issued to production', 'Returned to inventory', 'Reported: damaged', 'Returned to supplier', 'Receiving corrected', 'Count corrected (fewer)', 'PO line changed']) assert.ok(a.some(r => r.action === x), x);
-  const m = a.find(r => r.action === 'Moved'); assert.deepEqual([m.user_name, m.component, m.job, m.po_number, m.qty, m.before.location, m.after.location], ['Steve', 'Supply Fan', '26045', 'PO-10582', 1, 'Rack A1', 'Rack B2']);
+  const m = a.find(r => r.action === 'Moved'); assert.deepEqual([m.user_name, m.component, m.job, m.po_number, m.qty, m.before.location, m.after.location], ['Steve', 'Supply Fan', 'TM 26045', 'PO-10582', 1, 'Rack A1', 'Rack B2']);
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date()); assert.ok((await karan.ok(`/api/activity?q=steve&from=${day}&to=${day}`)).length); assert.equal((await karan.ok('/api/activity?to=2020-01-01')).length, 0);
 });
 test('a hundred random actions by three people never unbalance the stock', async () => {

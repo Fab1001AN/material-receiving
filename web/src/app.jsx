@@ -8,6 +8,7 @@ import { Inventory, Project, Total, useTotals } from './inventory.jsx';
 import { Order, Orders } from './orders.jsx';
 import { Activity, LocationPage, Locations, Settings } from './admin.jsx';
 import { ItemDrawer } from './item.jsx';
+import { projectNumber } from '../../src/core/project-number.js';
 
 const NAV = [['dashboard', 'Dashboard', LayoutDashboard], ['receiving', 'Receiving', PackageCheck, 'receive'], ['inventory', 'Inventory', Boxes], ['pos', 'Purchase Orders', FileText, 'view_po'], ['locations', 'Storage Locations', MapPin], ['activity', 'Activity Log', History, 'view_activity'], ['settings', 'Settings', Gear, 'opening catalog admin']];
 
@@ -41,7 +42,8 @@ function Main({ session, reload }) {
 const presetOf = (kind, v) => kind === 'problems' ? { mode: 'material', show: 'problem' } : kind === 'main' ? { mode: 'material', main: Number(v) } : kind === 'search' ? { mode: 'material', q: v ?? '', show: 'all' } : { mode: 'material' };
 
 /** Lets another website link straight to a unit: /#/job/TM%201020/AHU-1 */
-function FindJob({ job, unit }) {
+function FindJob({ job: typed, unit }) {
+  const job = projectNumber(typed) ?? '';
   const d = useData(`/projects?q=${encodeURIComponent(job)}`);
   return <Load of={d}>{list => { const p = list.find(x => x.job_number.toLowerCase() === job.toLowerCase()), u = unit && p?.units.find(x => x.unit_number.toLowerCase() === unit.toLowerCase()); return p && (!unit || u) ? <Project projectId={p.id} unitId={u?.id} /> : <Empty>No purchased materials are recorded for job {job} {unit}.</Empty>; }}</Load>;
 }

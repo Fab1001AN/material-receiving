@@ -73,7 +73,7 @@ create unique index suppliers_name on suppliers (lower(name));
 -- Projects and units are references, not a project master. external_* holds the planning system's own IDs.
 create table projects (
   id uuid primary key default gen_random_uuid(),
-  job_number text not null,
+  job_number text not null check (job_number like 'TM _%'),   -- the app adds TM, so 1020 and TM 1020 cannot become two projects
   name text,
   external_system text,
   external_id text,

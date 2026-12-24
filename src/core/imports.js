@@ -1,5 +1,6 @@
 import { date, fail, id, quantity, text } from './util.js';
 import { change, log } from './app.js';
+import { projectNumber } from './project-number.js';
 import { saveLine } from './purchase-orders.js';
 import { projectAndUnit, supplierId } from './projects.js';
 import { tidyLocation } from './racks.js';
@@ -54,6 +55,7 @@ const same = (a, b) => (a ?? '').toString().toLowerCase() === (b ?? '').toString
 export async function planPoImport(q, records) {
   const look = await lookups(q), pos = new Map(), out = [];
   for (const r of records) {
+    r.job_number = projectNumber(r.job_number);
     const o = { row: r.row, po_number: r.po_number, supplier: r.supplier, description: r.description, job: r.job_number, unit: r.unit_number };
     out.push(o);
     try {
@@ -108,6 +110,7 @@ export async function runPoImport(q, ctx, { rows, pos }) {
 async function planOpening(q, records) {
   const look = await lookups(q), places = await q('select id, code, name, status from locations'), out = [];
   for (const r of records) {
+    r.job_number = projectNumber(r.job_number);
     const o = { row: r.row, description: r.description, job: r.job_number, unit: r.unit_number, location: r.location, photo: r.photo }; out.push(o);
     try {
       const cat = look.category(r.category, r.subcategory), uom = look.uom(r.uom);
@@ -125,6 +128,7 @@ async function planOpening(q, records) {
 }
 /** Existing stock. Creates inventory only: no purchase order and no receiving transaction. */
 async function addOpening(q, ctx, it) {
+  it = { ...it, job: projectNumber(it.job) };
   const p = await projectAndUnit(q, it.job, it.unit), [{ value: tz }] = await q(`select value from settings where key='timezone'`);
   const [b] = await q(`insert into batches(source,category_id,description,manufacturer,model,uom,project_id,unit_id,supplier_id,received_at,notes,received_qty,created_by)
     values ('opening',$1,$2,$3,$4,$5,$6,$7,$8,($9::date + time '12:00') at time zone $13,$10,$11,$12) returning id`,
